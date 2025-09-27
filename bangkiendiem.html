@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Bảng Kiểm Điểm Medic RP</title>
+  <style>
+    body {
+      font-family: "Times New Roman", serif;
+      margin: 40px;
+      background: #f9f9f9;
+      color: #000;
+    }
+    .header {
+      text-align: center;
+      font-weight: bold;
+      margin-bottom: 20px;
+    }
+    .header h3 {
+      margin: 0;
+      font-size: 18px;
+    }
+    .header .line {
+      border-top: 1px solid #000;
+      width: 220px;
+      margin: 5px auto;
+    }
+    h2 {
+      text-align: center;
+      text-transform: uppercase;
+      margin: 20px 0;
+    }
+    form {
+      max-width: 700px;
+      margin: auto;
+      background: #fff;
+      padding: 20px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    label {
+      display: block;
+      margin-top: 15px;
+      font-weight: bold;
+    }
+    input, textarea {
+      width: 100%;
+      padding: 8px;
+      margin-top: 5px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+    button {
+      margin-top: 20px;
+      padding: 10px 20px;
+      background: #007bff;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #0056b3;
+    }
+    .signature-box {
+      margin-top: 15px;
+    }
+    canvas {
+      border: 1px solid #000;
+      width: 300px;
+      height: 80px;
+      background: #fff;
+      touch-action: none; /* fix lỗi ghi text khi ký */
+    }
+    .clear-btn {
+      margin-top: 10px;
+      background: #dc3545;
+    }
+    .preview {
+      margin-top: 15px;
+      text-align: center;
+    }
+    .preview img {
+      border: 1px solid #000;
+      max-width: 300px;
+      height: auto;
+    }
+    .footer {
+      margin-top: 40px;
+      text-align: right;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h3>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</h3>
+    <div class="line"></div>
+    <h3>Độc lập - Tự do - Hạnh phúc</h3>
+  </div>
+
+  <h2>Bảng Kiểm Điểm</h2>
+
+  <form id="kdiemForm">
+    <label>Họ và tên:</label>
+    <input type="text" name="hoten" required>
+
+    <label>Chức vụ:</label>
+    <input type="text" name="chucvu" required>
+
+    <label>Ngày giờ vi phạm:</label>
+    <input type="text" name="ngaygio" required>
+
+    <label>Nội dung kiểm điểm:</label>
+    <textarea name="noidung" rows="6" required></textarea>
+
+    <div class="footer">
+      <p>..., ngày .... tháng .... năm ....</p>
+      <p>Người viết kiểm điểm</p>
+    </div>
+
+    <div class="signature-box">
+      <label>Chữ ký:</label><br>
+      <canvas id="signature"></canvas><br>
+      <button type="button" class="clear-btn" onclick="clearSignature()">Xóa chữ ký</button>
+    </div>
+
+    <div class="preview">
+      <h4>🔎 Xem trước chữ ký:</h4>
+      <img id="signaturePreview" src="" alt="Chưa có chữ ký">
+    </div>
+
+    <button type="submit">Gửi Kiểm Điểm</button>
+  </form>
+
+  <script>
+    const webhookURL = "YOUR_DISCORD_WEBHOOK_URL";
+
+    const canvas = document.getElementById("signature");
+    const ctx = canvas.getContext("2d");
+    let drawing = false;
+
+    function resizeCanvas() {
+      const ratio = window.devicePixelRatio || 1;
+      canvas.width = canvas.offsetWidth * ratio;
+      canvas.height = canvas.offsetHeight * ratio;
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    }
+    resizeCanvas();
+
+    function startDraw(e) { drawing = true; }
+    function endDraw() { drawing = false; updatePreview(); }
+
+    function draw(e) {
+      if (!drawing) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX || e.touches?.[0].clientX) - rect.left;
+      const y = (e.clientY || e.touches?.[0].clientY) - rect.top;
+      ctx.fillStyle = "black";
+      ctx.beginPath();
+      ctx.arc(x, y, 2, 0, Math.PI * 2);
+      ctx.fill();
+      e.preventDefault();
+    }
+
+    canvas.addEventListener("pointerdown", startDraw);
+    canvas.addEventListener("pointerup", endDraw);
+    canvas.addEventListener("pointerout", endDraw);
+    canvas.addEventListener("pointermove", draw);
+
+    function clearSignature() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      document.getElementById("signaturePreview").src = "";
+    }
+
+    function updatePreview() {
+      const dataURL = canvas.toDataURL();
+      document.getElementById("signaturePreview").src = dataURL;
+    }
+
+    document.getElementById("kdiemForm").addEventListener("submit", async function(e) {
+      e.preventDefault();
+
+      const formData = new FormData(this);
+      const hoten = formData.get("hoten");
+      const chucvu = formData.get("chucvu");
+      const ngaygio = formData.get("ngaygio");
+      const noidung = formData.get("noidung");
+      const signatureData = canvas.toDataURL();
+
+      const message = {
+        content: `📋 **Bảng kiểm điểm mới**\n👤 Họ tên: ${hoten}\n🏥 Chức vụ: ${chucvu}\n🕒 Thời gian: ${ngaygio}\n📝 Nội dung:\n${noidung}`
+      };
+
+      const blob = await (await fetch(signatureData)).blob();
+      const file = new File([blob], "signature.png", { type: "image/png" });
+
+      const form = new FormData();
+      form.append("payload_json", JSON.stringify(message));
+      form.append("file", file);
+
+      await fetch(webhookURL, { method: "POST", body: form });
+
+      alert("✅ Đã gửi kiểm điểm!");
+      this.reset();
+      clearSignature();
+    });
+  </script>
+</body>
+</html>
